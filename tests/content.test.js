@@ -203,6 +203,30 @@ async function t(name, fn) {
     await tick(10);
   });
 
+  await t('list items carry a marker dot; colour chips use paper classes', () => {
+    const stored = storageData['postit.notes.v1'];
+    const listEl = renderedNotes().find((e) => e.dataset.id === stored[2].id);
+    assert.ok(listEl, 'list note rendered');
+    assert.ok(listEl.querySelector('.marker'), 'marker dot rendered');
+    const chip = listEl.querySelector('.sw-pink');
+    assert.ok(chip, 'colour chip carries its paper class');
+    assert.ok(chip.classList.contains('dot'), 'chip keeps .dot class');
+  });
+
+  await t('global-scope note renders on any page with a pushpin', async () => {
+    const cur = storageData['postit.notes.v1'];
+    await chromeStub.storage.local.set({
+      'postit.notes.v1': [...cur, { id: 'pin1', type: 'memo', scope: 'global', body: 'pinned note', url: 'https://elsewhere.example/x', domain: 'elsewhere.example' }],
+    });
+    await tick(30);
+    const pinEl = renderedNotes().find((e) => e.dataset.id === 'pin1');
+    assert.ok(pinEl, 'global note rendered');
+    const pin = pinEl.querySelector('.pin');
+    assert.ok(pin, 'pushpin rendered');
+    assert.ok(pin.querySelector('.pin-head'), 'pushpin head present');
+    assert.ok(pin.querySelector('.pin-needle'), 'pushpin needle present');
+  });
+
   console.log(`\n${passed} content tests passed`);
 })().catch((e) => {
   console.error('FAIL:', e);

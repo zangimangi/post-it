@@ -15,12 +15,15 @@
   let hoverNote = false;
   let focusInNote = false;
 
+  // Glyphs are drawn slightly uneven (offset endpoints, wobbling strokes)
+  // so they read as ink/pencil marks printed on the paper rather than
+  // crisp UI line icons.
   const ICONS = {
-    minus: '<svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    plus: '<svg viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    archive: '<svg viewBox="0 0 12 12" fill="none"><path d="M2 3h8M3 3v6a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V3M4.8 5.8h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    x: '<svg viewBox="0 0 12 12" fill="none"><path d="M3.2 3.2l5.6 5.6M8.8 3.2L3.2 8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    copy: '<svg viewBox="0 0 12 12" fill="none"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2" stroke="currentColor" stroke-width="1.2"/><path d="M8 4V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v3.5A1.5 1.5 0 0 0 3 8h1" stroke="currentColor" stroke-width="1.2"/></svg>',
+    minus: '<svg viewBox="0 0 12 12" fill="none"><path d="M2.6 6.1c2.3-.2 4.6-.1 6.9-.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    plus: '<svg viewBox="0 0 12 12" fill="none"><path d="M6.1 2.6c-.2 2.3-.1 4.6-.2 6.9M2.6 6.1c2.3-.2 4.6-.1 6.9-.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    archive: '<svg viewBox="0 0 12 12" fill="none"><path d="M2.1 3.1c2.6-.2 5.2-.1 7.8-.2M3.1 3c.1 2 0 3.9.1 5.9a1 1 0 0 0 1 1h3.7a1 1 0 0 0 1-1c.1-2 0-3.9.1-5.9M4.9 5.9c.8-.1 1.6 0 2.4-.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    x: '<svg viewBox="0 0 12 12" fill="none"><path d="M3.3 3.1c1.8 1.9 3.6 3.7 5.4 5.5M8.7 3.3C6.9 5.1 5.1 6.9 3.2 8.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    copy: '<svg viewBox="0 0 12 12" fill="none"><path d="M4.2 4.1c2-.2 4-.1 6.1-.2.1 2.2.1 4.3.2 6.5-2.2.1-4.3.1-6.5.1C4 8.3 4.1 6.2 4.2 4.1Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.1 4c0-.4 0-.7-.1-1.1a1.4 1.4 0 0 0-1.4-1.3c-1.2.1-2.4 0-3.6.1a1.4 1.4 0 0 0-1.3 1.5c.1 1.1 0 2.2.1 3.3A1.4 1.4 0 0 0 3.2 7.9c.3 0 .6 0 .9-.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
   };
 
   /* ---------- styles ---------- */
@@ -53,58 +56,124 @@
       .head .mini-label { flex:1; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.01em; }
       .head .prog { font-size:12px; opacity:.65; flex:none; }
       .lights { display:flex; gap:7px; align-items:center; flex:none; }
-      .tl { width:13px; height:13px; border-radius:50%; border:1px solid rgba(0,0,0,.20); padding:0; cursor:pointer; flex:none;
-        box-shadow:inset 0 -2px 3px rgba(0,0,0,.16), inset 0 1px 1px rgba(255,255,255,.55), 0 1px 1px rgba(255,255,255,.35); }
-      .tl-close { background:radial-gradient(circle at 36% 30%, #ff8a80, rgba(255,255,255,0) 58%), #ff5f57; }
-      .tl-min { background:radial-gradient(circle at 36% 30%, #ffdf8e, rgba(255,255,255,0) 58%), #febc2e; }
-      .tl-arc { background:radial-gradient(circle at 36% 30%, #8bf09a, rgba(255,255,255,0) 58%), #28c840; }
-      .tl svg { width:8px; height:8px; display:block; margin:auto; color:rgba(60,20,0,.62); opacity:0; transition:opacity .12s; pointer-events:none; }
+      /* Traffic lights restyled as matte ink dots pressed into the paper:
+         no plastic specular highlight; a printed ring, a soft contact
+         shadow and the same paper grain as the note itself. */
+      .tl { width:13px; height:13px; border-radius:50%; border:1px solid rgba(43,26,14,.30); padding:0; cursor:pointer; flex:none; position:relative;
+        box-shadow:inset 0 0 2px rgba(43,26,14,.22), inset 0 -1px 1px rgba(43,26,14,.18), inset 0 1px 1px rgba(255,255,255,.18), 0 1px 1px rgba(74,60,20,.22); }
+      .tl::after { content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none; opacity:.28; mix-blend-mode:multiply;
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.3 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='60' height='60' filter='url(%23n)'/%3E%3C/svg%3E"); }
+      .tl-close { background:radial-gradient(circle at 50% 40%, #ee8a7c 0%, #da5847 62%, #c64536 100%); }
+      .tl-min { background:radial-gradient(circle at 50% 40%, #f6d06e 0%, #eab93c 62%, #dca82b 100%); }
+      .tl-arc { background:radial-gradient(circle at 50% 40%, #93d698 0%, #5cb464 62%, #4ba555 100%); }
+      .tl svg { width:8px; height:8px; display:block; margin:auto; color:rgba(43,26,14,.58); opacity:0; transition:opacity .12s; pointer-events:none; position:relative; z-index:1; }
       .note:hover .tl svg, .note:focus-within .tl svg, .note.editing .tl svg { opacity:1; }
-      .tl:active { filter:brightness(.92); }
+      .tl:active { transform:translateY(.5px); box-shadow:inset 0 1px 3px rgba(43,26,14,.30), 0 0 0 rgba(0,0,0,0); }
+      /* Real pushpin stuck through the top of a pinned (global) note:
+         translucent plastic head, steel needle, soft shadow on the paper. */
+      .pin { position:absolute; top:-9px; left:50%; width:30px; height:34px; margin-left:-15px; transform:rotate(-7deg);
+        background:none; border:none; padding:0; cursor:pointer; z-index:6; }
+      .pin-shadow { position:absolute; left:16px; bottom:3px; width:16px; height:5px; border-radius:50%;
+        background:radial-gradient(ellipse at center, rgba(60,45,10,.38), rgba(60,45,10,0) 68%); transform:rotate(-5deg); }
+      .pin-needle { position:absolute; left:50%; top:13px; width:9px; height:12px; margin-left:-4.5px;
+        background:linear-gradient(90deg, #878d91 0%, #dfe3e5 42%, #f4f6f7 55%, #767c80 100%);
+        clip-path:polygon(0 0, 100% 0, 60% 100%, 40% 100%); }
+      .pin-needle::after { content:""; position:absolute; left:0; right:0; top:0; height:2px; background:rgba(70,40,20,.28); }
+      .pin-head { position:absolute; left:50%; top:0; width:18px; height:15px; margin-left:-9px;
+        border-radius:48% 52% 40% 44% / 72% 74% 30% 28%;
+        background:radial-gradient(circle at 34% 24%, #ffb3a6 0%, #f0684f 38%, #d63f2b 72%, #b02e1e 100%);
+        box-shadow:inset 0 -3px 4px rgba(96,12,0,.38), inset 0 2px 2px rgba(255,255,255,.5), inset -2px 0 3px rgba(96,12,0,.22), 0 1px 1px rgba(74,60,20,.28); }
+      .pin-head::after { content:""; position:absolute; left:50%; bottom:-3px; width:10px; height:4px; margin-left:-5px;
+        border-radius:0 0 45% 45%; background:linear-gradient(180deg, #c23a28, #a02c1d);
+        box-shadow:inset 0 -1px 1px rgba(96,12,0,.4); }
+      .pin:active .pin-head { transform:translateY(.5px); }
       .body { padding:4px 14px 10px; overflow-y:auto; flex:1; font-size:var(--fs,15px); line-height:1.8; position:relative; z-index:2; }
       .body textarea { width:100%; box-sizing:border-box; border:none; background:transparent; resize:none;
         font:inherit; color:inherit; outline:none; min-height:70px; }
       .body textarea::placeholder, .additem::placeholder { color:rgba(47,44,36,.42); }
-      .body blockquote { margin:4px 0 6px; padding:7px 11px; background:rgba(255,255,255,.38);
-        border-left:3px solid rgba(47,44,36,.35); font-size:calc(var(--fs,15px) - 1px); line-height:1.7; white-space:pre-wrap; border-radius:0 3px 3px 0; }
+      .body blockquote { margin:11px 0 6px; padding:8px 11px 7px; background:rgba(255,255,255,.34); position:relative;
+        border-left:3px double rgba(47,44,36,.42); font-size:calc(var(--fs,15px) - 1px); line-height:1.7; white-space:pre-wrap; border-radius:0 3px 3px 0;
+        box-shadow:0 1px 2px rgba(74,60,20,.10); }
+      /* a strip of translucent tape holding the quote clipping down */
+      .body blockquote::before { content:""; position:absolute; top:-8px; left:50%; width:66px; height:15px;
+        transform:translateX(-50%) rotate(-2.5deg);
+        background:linear-gradient(100deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.30) 42%, rgba(252,250,235,.48) 78%, rgba(255,255,255,.38) 100%);
+        box-shadow:0 1px 2px rgba(74,60,20,.14); opacity:.85; }
       .body .src { font-size:11px; opacity:.6; word-break:break-all; line-height:1.5; margin-bottom:6px; }
       .items { list-style:none; margin:0; padding:0; }
       .items li { display:flex; align-items:center; gap:6px; margin:3px 0; }
-      .items li .grip { flex:none; width:8px; height:17px; cursor:grab; opacity:.35;
-        background-image:radial-gradient(circle, rgba(47,44,36,.55) 1.2px, transparent 1.4px); background-size:4px 4px; }
-      .items li input[type="checkbox"] { width:15px; height:15px; accent-color:#6b6242; flex:none; cursor:pointer; }
+      .items li .grip { flex:none; width:8px; height:17px; cursor:grab; opacity:.5;
+        background-image:radial-gradient(circle at 2px 2px, rgba(255,255,255,.4) 1px, transparent 1.4px), radial-gradient(circle, rgba(47,44,36,.45) 1.2px, transparent 1.5px);
+        background-size:4px 4px; background-position:0 1px, 0 0; }
+      /* list bullet: a slightly irregular marker-pen dot */
+      .items li .marker { flex:none; width:7px; height:7px; margin:0 1px; border-radius:54% 46% 55% 45% / 48% 55% 45% 52%;
+        background:radial-gradient(circle at 38% 34%, rgba(47,44,36,.9), rgba(47,44,36,.62) 72%); transform:rotate(-5deg);
+        box-shadow:inset 0 0 1px rgba(0,0,0,.3); }
+      /* TODO box: a hand-drawn pencil square; the check is a rough ink stroke */
+      .items li input[type="checkbox"] { appearance:none; -webkit-appearance:none; width:16px; height:16px; flex:none; cursor:pointer; margin:0;
+        border:1.8px solid rgba(47,44,36,.55); border-radius:3px 5px 3px 6px / 5px 3px 6px 3px;
+        background:rgba(255,255,255,.22); box-shadow:inset 0 0 2px rgba(74,60,20,.12); }
+      .items li input[type="checkbox"]:checked { background-color:rgba(255,255,255,.3);
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'%3E%3Cpath d='M1.9 7.4c1.1 1.2 2.2 2.3 3.3 3.4C7.1 8.3 9.2 5.4 11.3 2.7' fill='none' stroke='%233d382a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat:no-repeat; background-position:center; background-size:12px 12px; }
+      .items li input[type="checkbox"]:focus-visible { outline:1.5px dashed rgba(47,44,36,.5); outline-offset:1px; }
       .items li input[type="text"] { flex:1; border:none; background:transparent; font:inherit; color:inherit;
         outline:none; border-bottom:1px dashed rgba(47,44,36,.16); min-width:0; }
       .items li input[type="text"]:focus { border-bottom-color:rgba(47,44,36,.4); }
       .items li.done input[type="text"] { text-decoration:line-through; opacity:.5; }
-      .items li .del { border:none; background:transparent; cursor:pointer; color:rgba(47,44,36,.7); flex:none;
-        width:19px; height:19px; border-radius:5px; padding:0; opacity:0; transition:opacity .15s, background .15s; }
+      .items li .del { border:none; background:transparent; cursor:pointer; color:rgba(47,44,36,.66); flex:none;
+        width:19px; height:19px; border-radius:50%; padding:0; opacity:0; transition:opacity .15s, background .15s; }
       .items li:hover .del, .items li:focus-within .del { opacity:1; }
-      .items li .del:hover { background:rgba(0,0,0,.09); }
+      .items li .del:hover { background:radial-gradient(circle, rgba(60,48,16,.14) 0%, rgba(60,48,16,.06) 55%, transparent 72%); }
       .items li .del svg { width:10px; height:10px; display:block; margin:auto; }
       .additem { width:100%; box-sizing:border-box; border:none; background:transparent; font:inherit; color:inherit;
         outline:none; opacity:.8; margin-top:5px; }
       .foot { display:flex; align-items:center; gap:5px; padding:4px 11px 11px; flex-wrap:wrap; position:relative; z-index:2;
         opacity:0; transition:opacity .18s; }
       .note:hover .foot, .note:focus-within .foot, .note.editing .foot { opacity:1; }
-      .dot { width:15px !important; height:15px !important; border-radius:50% !important; border:1px solid rgba(0,0,0,.18) !important; padding:0; cursor:pointer; }
-      .dot.sel { outline:2px solid rgba(47,44,36,.55); outline-offset:1px; }
-      .fsbtn { border:1px solid rgba(47,44,36,.2); background:rgba(255,255,255,.4); color:#2f2c24; border-radius:5px;
-        font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif; cursor:pointer; padding:2px 6px; line-height:1.3; }
-      .fsbtn.small { font-size:10px; }
-      .fsbtn.large { font-size:14px; }
-      .fsbtn:disabled { opacity:.35; cursor:default; }
-      .foot select { font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif; font-size:11px; max-width:88px;
-        border:1px solid rgba(47,44,36,.2); border-radius:5px; background:rgba(255,255,255,.4); color:#2f2c24; padding:2px 3px; }
-      .foot .tags { flex:1; min-width:70px; border:1px solid rgba(47,44,36,.12); background:rgba(255,255,255,.35);
-        font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif; font-size:11px; padding:3px 6px; border-radius:5px; outline:none; }
-      .badge { font-size:10px; background:rgba(178,60,40,.88); color:#fff; border-radius:3px; padding:1px 5px; flex:none; }
-      .suggest { display:inline-flex; align-items:center; gap:5px; font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
-        font-size:12px; background:rgba(255,255,255,.55); border-radius:999px; padding:4px 11px; cursor:pointer;
-        border:1px solid rgba(47,44,36,.16); color:#2f2c24; margin-top:6px; transition:background .15s; }
-      .suggest:hover { background:rgba(255,255,255,.85); }
+      /* Colour choices are chips torn from the other sticky-note colours:
+         same paper gradients as the notes, a tiny contact shadow and a
+         slight rotation each. The selected chip gets a pencil circle. */
+      .dot { width:16px !important; height:16px !important; border-radius:2px 3px 2px 4px / 3px 2px 4px 2px !important;
+        border:1px solid rgba(74,60,20,.25) !important; padding:0; cursor:pointer; position:relative; flex:none;
+        box-shadow:0 1px 2px rgba(74,60,20,.35), inset 0 1px 1px rgba(255,255,255,.35), inset 0 -1px 2px rgba(74,60,20,.14); }
+      .dot.sw-yellow { background:linear-gradient(178deg,#f9e98a,#eecf42); transform:rotate(-3deg); }
+      .dot.sw-pink { background:linear-gradient(178deg,#ffd9e4,#f79fbc); transform:rotate(2deg); }
+      .dot.sw-blue { background:linear-gradient(178deg,#d6f0fd,#93d2f5); transform:rotate(-2deg); }
+      .dot.sw-green { background:linear-gradient(178deg,#e8f9cf,#aede85); transform:rotate(3deg); }
+      .dot.sw-orange { background:linear-gradient(178deg,#ffe7bd,#ffb968); transform:rotate(-1deg); }
+      .dot.sel::after { content:""; position:absolute; inset:-4.5px; pointer-events:none;
+        border:1.6px solid rgba(47,44,36,.62); border-radius:54% 46% 56% 44% / 47% 56% 44% 53%; transform:rotate(-2deg); }
+      /* Font-size A-/A+ as pencil letters written on the paper */
+      .fsbtn { border:none; background:transparent; color:rgba(47,44,36,.78); cursor:pointer; padding:1px 5px 2px; line-height:1.25;
+        font-family:inherit; text-shadow:0 0 .5px rgba(47,44,36,.35); border-radius:48% 52% 55% 45% / 55% 48% 52% 45%; }
+      .fsbtn.small { font-size:11px; }
+      .fsbtn.large { font-size:16px; }
+      .fsbtn:not(:disabled):hover { background:radial-gradient(circle, rgba(255,255,255,.5) 0%, rgba(255,255,255,.18) 60%, transparent 75%);
+        box-shadow:inset 0 0 0 1.4px rgba(47,44,36,.35); }
+      .fsbtn:disabled { opacity:.3; cursor:default; }
+      /* Scope and tags sit on a faint ruled pencil line, not in UI boxes */
+      .foot select { font-family:inherit; font-size:12px; max-width:92px; color:#2f2c24; padding:2px 2px 3px;
+        border:none; border-bottom:1.5px dashed rgba(47,44,36,.32); border-radius:0; background:transparent; cursor:pointer; }
+      .foot .tags { flex:1; min-width:70px; border:none; border-bottom:1.5px dashed rgba(47,44,36,.25); background:transparent;
+        font-family:inherit; font-size:12px; color:inherit; padding:2px 4px 3px; border-radius:0; outline:none; }
+      .foot .tags:focus, .foot select:focus { border-bottom:1.5px solid rgba(47,44,36,.5); }
+      /* "anchor broken" as a small red-ink stamp */
+      .badge { font-size:10px; font-weight:700; letter-spacing:.05em; color:rgba(172,52,32,.85); background:rgba(255,255,255,.14);
+        border:1.6px solid rgba(172,52,32,.62); border-radius:3px 4px 3px 4px; padding:1px 6px 2px; flex:none; transform:rotate(-3deg);
+        box-shadow:inset 0 0 3px rgba(172,52,32,.18); text-shadow:0 0 .6px rgba(172,52,32,.3); }
+      /* Action pills as hand-circled pencil annotations */
+      .suggest { display:inline-flex; align-items:center; gap:5px; font-family:inherit;
+        font-size:13px; background:rgba(255,255,255,.22); padding:3px 13px 4px; cursor:pointer;
+        border:1.6px solid rgba(47,44,36,.48); border-radius:255px 15px 225px 15px / 15px 225px 15px 255px;
+        color:#2f2c24; margin-top:6px; transition:background .15s; }
+      .suggest:hover { background:rgba(255,255,255,.5); }
       .suggest svg { width:11px; height:11px; }
       .resize { position:absolute; right:0; bottom:0; width:18px; height:18px; cursor:nwse-resize; z-index:4; }
+      .resize::after { content:""; position:absolute; right:2px; bottom:2px; width:11px; height:11px; opacity:0; transition:opacity .15s;
+        clip-path:polygon(100% 0, 100% 100%, 0 100%);
+        background:repeating-linear-gradient(315deg, transparent 0 2.6px, rgba(47,44,36,.4) 2.6px 4px, transparent 4px 6.2px); }
+      .note:hover .resize::after { opacity:.55; }
       .flash { outline:3px solid rgba(230,80,50,.9); outline-offset:2px; }
     `;
     return style;
@@ -331,6 +400,17 @@
       rz.addEventListener('pointerdown', (e) => startResize(e, note, root));
       root.appendChild(rz);
     }
+    if (note.scope === 'global') {
+      // A pinned (all-pages) note gets a real pushpin stuck through its
+      // top edge; clicking the pin unpins it back to its own page.
+      const pin = document.createElement('button');
+      pin.className = 'pin';
+      pin.title = 'ピン留め中（クリックで解除）';
+      pin.append(el('span', 'pin-shadow'), el('span', 'pin-needle'), el('span', 'pin-head'));
+      pin.addEventListener('pointerdown', (e) => e.stopPropagation());
+      pin.addEventListener('click', (e) => { e.stopPropagation(); note.scope = 'url'; save(note, true).then(() => render()); });
+      root.appendChild(pin);
+    }
     root.appendChild(el('div', 'curl'));
     root.addEventListener('focusin', () => root.classList.add('editing'));
     root.addEventListener('focusout', () => root.classList.remove('editing'));
@@ -390,6 +470,7 @@
     const li = el('li', item.done ? 'done' : '');
     li.draggable = true;
     li.appendChild(el('span', 'grip'));
+    if (note.type === 'list') li.appendChild(el('span', 'marker'));
     if (note.type === 'todo') {
       const cb = document.createElement('input');
       cb.type = 'checkbox';
@@ -441,8 +522,7 @@
     });
     foot.append(btnSmaller, btnLarger);
     for (const color of C.COLORS) {
-      const d = el('button', 'dot' + (note.color === color ? ' sel' : ''));
-      d.style.background = C.COLOR_HEX[color];
+      const d = el('button', 'dot sw-' + color + (note.color === color ? ' sel' : ''));
       d.title = color;
       d.addEventListener('click', () => {
         note.color = color;
