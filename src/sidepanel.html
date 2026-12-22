@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Post !t</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<header>
+  <h1>Post !t</h1>
+  <input id="search" type="search" placeholder="検索（本文・項目・引用文・タグ）">
+  <div class="filters">
+    <select id="f-status">
+      <option value="active">アクティブ</option>
+      <option value="archived">アーカイブ</option>
+      <option value="all">すべて</option>
+    </select>
+    <select id="f-type">
+      <option value="">種類：すべて</option>
+      <option value="memo">メモ</option>
+      <option value="list">リスト</option>
+      <option value="todo">TODO</option>
+      <option value="quote">引用</option>
+    </select>
+    <select id="f-tag"><option value="">タグ：すべて</option></select>
+    <select id="f-site"><option value="">サイト：すべて</option></select>
+  </div>
+</header>
+<main id="list"></main>
+<p id="empty" hidden>メモがありません。ページ上で右クリック、または Alt+Shift+N（Mac: Control+Shift+N）で付箋を作れます。</p>
+<script src="common.js"></script>
+<script src="store.js"></script>
+<script src="sidepanel.js"></script>
+</body>
+</html>
